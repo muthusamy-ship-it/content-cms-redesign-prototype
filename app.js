@@ -74,7 +74,7 @@
     const p = r.parts;
     let view;
     if (p[0] === 'map') view = mapPage(r);
-    else if (p[0] !== 'c') view = allClients(r);
+    else if (p[0] !== 'c') { view = window.ALL.view(r, ctx()); view.sidebar = allSidebar(r.path); }
     else if (p[2] === 'i') view = window.ITEM.view(r, ctx());
     else view = clientLevel(r);
     $('#app').innerHTML = frame(view, r);
@@ -135,8 +135,8 @@
     return `${switcher('All clients', `${M.clients.length} clients`, 'ALL')}
       <nav class="nav"><div class="group">Work</div>
       ${L('/inbox', 'inbox', 'Inbox', 6)}${L('/clients', 'building-2', 'Clients', M.clients.length)}
-      ${L('/work/team-checks', 'list-checks', 'Team checks', M.teamChecks.length)}${L('/work/client-review', 'message-square', 'Client review', M.clientReview.length)}
-      ${L('/work/open-versions', 'git-branch', 'Open versions', 9)}${L('/work/refresh', 'timer-reset', 'Refresh clock', M.refresh.length)}
+      ${L('/work/team-checks', 'list-checks', 'Team checks', 3)}${L('/work/client-review', 'message-square', 'Client review', 2)}
+      ${L('/work/open-versions', 'git-branch', 'Open versions', 7)}${L('/work/refresh', 'timer-reset', 'Refresh clock', 2)}
       <div class="group">Manage</div>
       ${L('/manage/content-types', 'shapes', 'Content types')}${L('/manage/writer-keys', 'key-round', 'Writer keys')}
       ${L('/manage/reports', 'bar-chart-3', 'Reports')}${L('/manage/audit', 'scroll-text', 'Audit log')}${L('/manage/trash', 'trash-2', 'Trash')}
