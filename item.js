@@ -38,7 +38,12 @@
     const vlabel = `${it.key}-V${v}`;
     const state = S.published[vlabel] ? 'Live' : v === it.live ? 'Live' : v === it.open ? it.stage : 'Superseded';
     const crumbs = `<a href="#/c/${c.slug}/list/${it.type}">${X.type(it.type).label}</a><span class="sep">/</span><span class="mono">${it.key}</span>${isV ? `<span class="sep">/</span><b>V${v}</b> ${chip(state, state === 'Live' ? 'ok' : state === 'Superseded' ? '' : 'info')}` : `<span class="sep">/</span><b>${ACROSS.find(x => x[0] === page)[1]}</b>`}`;
-    const top = `<button class="btn" data-act="preview" data-key="${it.key}" data-v="${v}" data-slug="${c.slug}">${I('external-link')}<span class="lbl">Open preview</span></button>${clientMode() ? '' : `<button class="btn" data-act="view-as">${I('eye')}<span class="lbl">View as client</span></button>`}`;
+    const fin = `${base}/v/${v}/final`;
+    const pushLabel = { articles: 'Push to Webflow', 'service-pages': 'Push to Sanity', linkedin: 'Post to LinkedIn', medium: 'Medium package' }[it.type];
+    const pushIcon = { articles: 'upload', 'service-pages': 'upload', linkedin: 'send', medium: 'package' }[it.type];
+    const isLive = S.published[vlabel] || v === it.live;
+    const teamActions = clientMode() ? '' : `<button class="btn" data-act="view-as">${I('eye')}<span class="lbl">View as client</span></button><a class="btn" href="${fin}?drawer=push">${I(pushIcon)}<span class="lbl">${pushLabel}</span></a>${isLive ? chip('Live', 'ok') : `<a class="btn primary" href="${fin}?dialog=publish">${I('rocket')}<span class="lbl">Publish</span></a>`}`;
+    const top = `<button class="btn" data-act="preview" data-key="${it.key}" data-v="${v}" data-slug="${c.slug}">${I('external-link')}<span class="lbl">Open preview</span></button>${teamActions}`;
     const out = { sidebar: sidebar(c, it, v, page, X), crumbs, top };
     const P = (t, cur, right) => pagebar(tabs(t.map(([id, l]) => [id, l, withQ(r.path, r.q, { t: id })]), cur), right);
     const sub = r.q.get('t');
@@ -75,7 +80,7 @@ They need a shortlist with prices, the one feature each tool does best, and a cl
   }
 
   function finalTabs(type) {
-    return { articles: [['article', 'Article'], ['metadata', 'Metadata'], ['schema', 'Schema'], ['coverage', 'Question coverage'], ['indexing', 'Indexing']], 'service-pages': [['preview', 'Preview'], ['fields', 'Fields'], ['metadata', 'Metadata'], ['schema', 'Schema'], ['indexing', 'Indexing']], linkedin: [['preview', 'Preview'], ['metadata', 'Metadata'], ['indexing', 'Indexing']], medium: [['preview', 'Preview'], ['package', 'Package'], ['indexing', 'Indexing']] }[type];
+    return { articles: [['article', 'Article'], ['full', 'Full preview'], ['metadata', 'Metadata'], ['schema', 'Schema'], ['coverage', 'Question coverage'], ['indexing', 'Indexing']], 'service-pages': [['preview', 'Preview'], ['full', 'Full preview'], ['fields', 'Fields'], ['metadata', 'Metadata'], ['schema', 'Schema'], ['indexing', 'Indexing']], linkedin: [['preview', 'Preview'], ['full', 'Full preview'], ['metadata', 'Metadata'], ['indexing', 'Indexing']], medium: [['preview', 'Preview'], ['full', 'Full preview'], ['package', 'Package'], ['indexing', 'Indexing']] }[type];
   }
 
   function finalPage(r, c, it, v, X, vlabel, state) {
@@ -85,10 +90,18 @@ They need a shortlist with prices, the one feature each tool does best, and a cl
     const live = state === 'Live';
     const cm = clientMode();
     const right = cm ? (it.key === 'NWD-ART-0011' ? `<button class="btn" data-act="toast" data-msg="Changes requested. The team is told.">Request changes</button><button class="btn primary" data-act="toast" data-msg="Approved. The team can publish.">Approve</button>` : '')
-      : `<a class="btn" href="#/c/${c.slug}/i/${it.key}/v/${v}/edit">${I('pencil')} Edit</a><a class="btn" href="${withQ(r.path, r.q, { drawer: 'push' })}">${I('upload')} Push</a>${live ? chip('Live', 'ok') : `<a class="btn primary" href="${withQ(r.path, r.q, { dialog: 'publish' })}">Publish</a>`}`;
+      : `<a class="btn" href="#/c/${c.slug}/i/${it.key}/v/${v}/edit">${I('pencil')} Edit</a>`;
     const out = { pagebar: pagebar(tabs(t.map(([id, l]) => [id, l, withQ(r.path, r.q, { t: id })]), sub), right) };
     const article = `<div class="article"><h1>${X.esc(it.title)}</h1><p>Gong is a call recorder that 4,000 revenue teams use. It is also expensive, and many teams under 50 seats pay for features they never open.</p>${cm ? '' : '<div class="comment"><b>Maya (client):</b> Can we name the pricing source here?</div>'}<h2>What to look for in a call recorder</h2><p>Transcription accuracy, CRM sync, and how fast a manager can find the moment a deal turned.</p><h2>Seven Gong alternatives, compared</h2><p>Each tool below was tested on the same 40 calls.</p></div>`;
     switch (sub) {
+      case 'full': {
+        const w = r.q.get('w') || 'desktop';
+        const src = `preview.html?embed=1&slug=${c.slug}&key=${it.key}&v=${v}&type=${it.type}`;
+        const where = { articles: `${c.site.replace('https://', '')}${it.url}`, 'service-pages': `${c.site.replace('https://', '')}${it.url}`, linkedin: it.url, medium: it.url }[it.type];
+        out.body = `<div class="fpbar"><span class="seg"><a class="${w === 'desktop' ? 'on' : ''}" href="${withQ(r.path, r.q, { w: 'desktop' })}">${I('monitor')} Desktop</a><a class="${w === 'phone' ? 'on' : ''}" href="${withQ(r.path, r.q, { w: 'phone' })}">${I('smartphone')} Phone</a></span><span class="fpurl mono">${I('lock')} ${where}</span><button class="btn" data-act="preview" data-key="${it.key}" data-v="${v}" data-slug="${c.slug}">${I('external-link')} Open in new tab</button></div>
+          <div class="fpstage ${w}"><iframe src="${src}" title="Full preview of ${vlabel}"></iframe></div>`;
+        break;
+      }
       case 'metadata': out.body = `<div class="card" style="max-width:760px"><div class="row2"><div class="field"><label>Meta title</label><span>Gong alternatives for mid-market sales teams (2026)</span></div></div><div class="field"><label>Meta description</label><span>Seven call recorders compared on price, accuracy and CRM sync, with a pick for every team size.</span></div><div class="row2"><div class="field"><label>Slug</label><span class="mono">${it.url}</span></div><div class="field"><label>Author</label><span>Priya Natarajan</span></div><div class="field"><label>Category</label><span>Comparisons</span></div></div></div>`; break;
       case 'schema': out.body = `<pre class="card mono" style="white-space:pre-wrap;margin:0">{ "@type": "Article", "headline": "${X.esc(it.title)}", "author": "Priya Natarajan" }</pre>`; break;
       case 'coverage': out.body = X.table('<span class="c">Question</span><span class="w140">Covered</span>', [['Is Gong worth it for small teams?', chip('Yes', 'ok')], ['Does Chorus still exist?', chip('No', 'warn')]].map(([a, b]) => `<div class="tr"><span class="c">${a}</span><span class="w140">${b}</span></div>`)); break;
@@ -100,12 +113,26 @@ They need a shortlist with prices, the one feature each tool does best, and a cl
     }
     if (cm) out.body = `<div>${chip('Checked by your team', 'ok')}</div>` + out.body;
     if (r.q.get('drawer') === 'push') {
-      const dest = it.type === 'service-pages' ? 'Sanity' : 'Webflow';
-      out.drawer = `<div class="drawer"><div class="dh"><h2>Push ${vlabel} to ${dest}</h2><a href="${withQ(r.path, r.q, { drawer: null })}">${I('x')}</a></div><div class="db">
-        <div class="table">${[['Connection', 'Connected'], ['Field map', '11 of 12 mapped'], ['Images', '3 ready'], ['Slug free on the site', 'Yes']].map(([a, b], i) => `<div class="tr"><span class="c">${a}</span>${i === 1 ? chip(b, 'warn') : chip(b, 'ok')}</div>`).join('')}</div>
+      const close = withQ(r.path, r.q, { drawer: null });
+      const D = (title, inner) => `<div class="drawer"><div class="dh"><h2>${title}</h2><a href="${close}">${I('x')}</a></div><div class="db">${inner}</div></div>`;
+      const checks = list => `<div class="table">${list.map(([a, b, tone]) => `<div class="tr"><span class="c">${a}</span>${chip(b, tone)}</div>`).join('')}</div>`;
+      if (it.type === 'linkedin') out.drawer = D(`Post ${vlabel} to LinkedIn`, `${checks([['Headline', '62 characters', 'ok'], ['Cover image', 'Ready', 'ok'], ['Author', 'Priya Natarajan', 'ok']])}
+        <div class="field"><label>How it goes out</label><span>Posted by hand from Priya's LinkedIn account. Direct posting: Coming soon.</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="toast" data-msg="Post text and headline copied">${I('copy')} Copy post</button><button class="btn" data-act="toast" data-msg="Cover image downloaded">${I('download')} Download cover</button></div>
+        <div class="field"><label>Live LinkedIn URL</label><input class="input" placeholder="https://www.linkedin.com/pulse/..."></div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn primary" data-act="push" data-v="${vlabel}" data-msg="Marked as posted. The live URL is saved on the item.">Mark as posted</button></div>`);
+      else if (it.type === 'medium') out.drawer = D(`Medium package for ${vlabel}`, `${checks([['Canonical URL', 'Points to the source article', 'ok'], ['Images', '2 ready', 'ok'], ['Tags', '3 of 5', 'ok']])}
+        <div class="field"><label>Canonical URL</label><span class="mono">${c.site}/blog/objections</span></div>
+        <div style="display:flex;gap:8px"><button class="btn" data-act="toast" data-msg="Downloaded medium-package.zip">${I('download')} Download package</button></div>
+        <div class="field"><label>Live Medium URL</label><input class="input" placeholder="https://medium.com/@..."></div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn primary" data-act="push" data-v="${vlabel}" data-msg="Marked as posted. The live URL is saved on the item.">Mark as posted</button></div>`);
+      else {
+        const dest = it.type === 'service-pages' ? 'Sanity' : 'Webflow';
+        out.drawer = D(`Push ${vlabel} to ${dest}`, `${checks([['Connection', 'Connected', 'ok'], ['Field map', it.type === 'service-pages' ? 'Field set saved' : '11 of 12 mapped', it.type === 'service-pages' ? 'ok' : 'warn'], ['Images', '3 ready', 'ok'], ['Slug free on the site', 'Yes', 'ok']])}
         <div class="field"><label>Push as</label><div class="seg"><button class="on">Draft on ${dest}</button><button>Published on ${dest}</button></div></div>
         ${S.pushed[vlabel] ? `<div class="card" style="padding:12px 14px;gap:4px"><b>Pushed as a draft</b><a style="color:var(--info)" data-act="toast" data-msg="Opens the ${dest} editor">Open in ${dest}</a></div>` : ''}
-        <div style="display:flex;justify-content:flex-end;gap:8px"><a class="btn" href="#/c/${c.slug}/setup/connections/types">Fix field map</a><button class="btn primary" data-act="push" data-v="${vlabel}">Push</button></div></div></div>`;
+        <div style="display:flex;justify-content:flex-end;gap:8px"><a class="btn" href="#/c/${c.slug}/setup/connections/types">Fix field map</a><button class="btn primary" data-act="push" data-v="${vlabel}">Push</button></div>`);
+      }
     }
     if (r.q.get('dialog') === 'publish') out.dialog = `<h2>Publish ${vlabel}?</h2><div>It goes live at <span class="mono">${it.url}</span> and the client sees it in Your content.${it.live ? ` V${it.live} becomes Superseded.` : ''}</div><div style="display:flex;justify-content:flex-end;gap:8px"><a class="btn" href="${withQ(r.path, r.q, { dialog: null })}">Cancel</a><button class="btn primary" data-act="publish" data-v="${vlabel}">Publish</button></div>`;
     return out;
@@ -136,7 +163,7 @@ Transcription accuracy, CRM sync...</textarea></div></div>`; break;
 
   function onClick(a, t, r, X) {
     if (a === 'preview') { window.open(`preview.html?slug=${t.dataset.slug}&key=${t.dataset.key}&v=${t.dataset.v}&theme=${X.S.theme}`, '_blank'); return false; }
-    if (a === 'push') { X.S.pushed[t.dataset.v] = true; X.toast('Pushed as a draft'); return true; }
+    if (a === 'push') { X.S.pushed[t.dataset.v] = true; X.toast(t.dataset.msg || 'Pushed as a draft'); return true; }
     if (a === 'publish') { X.S.published[t.dataset.v] = true; X.toast(`${t.dataset.v} is live`); const n = new URLSearchParams(r.q); n.delete('dialog'); n.set('t', 'indexing'); location.hash = r.path + '?' + n; return false; }
     return false;
   }
