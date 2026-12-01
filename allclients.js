@@ -72,7 +72,7 @@
         if (q.get('q')) list = list.filter(c => (c.name + c.code).toLowerCase().includes(q.get('q').toLowerCase()));
         if (q.get('cms')) list = list.filter(c => c.cms === q.get('cms'));
         pb = pagebar(T([['all', 'All', M.clients.length], ['attention', 'Needs attention', M.clients.filter(attention).length], ['off', 'Record off', M.clients.filter(c => !c.record).length]], tab),
-          `<input class="input search" placeholder="Search clients" value="${esc(q.get('q') || '')}" data-act="qinput" data-k="q"><select class="input select-sm hide-phone" data-act="qsel" data-k="cms"><option value="">Any CMS</option>${['Webflow', 'Sanity', 'WordPress', 'Astro'].map(x => `<option ${q.get('cms') === x ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="btn primary" data-act="toast" data-msg="Add client opens a drawer: name, code, CMS">${I('plus')} Add client</button>`);
+          `<input class="input search" placeholder="Search clients" value="${esc(q.get('q') || '')}" data-act="qinput" data-k="q"><select class="input select-sm hide-phone" data-act="qsel" data-k="cms"><option value="">Any CMS</option>${['Webflow', 'Sanity', 'WordPress', 'Astro'].map(x => `<option ${q.get('cms') === x ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="btn primary" data-act="m-open" data-m="add-client">${I('plus')} Add client</button>`);
         const last = { NWD: '12 min ago', BPH: '1 h ago', KSL: '3 h ago', LRK: 'Yesterday' };
         body = `<div class="table">
           <div class="tr th"><span class="c">Client</span><span class="w100">CMS</span><span class="w220">Pipeline</span><span class="w100">Waiting on them</span><span class="w100">Refresh overdue</span><span class="w100">Last activity</span><span class="w32"></span></div>
@@ -109,7 +109,7 @@
         body = `<div class="table"><div class="tr th"><span class="w60">Client</span><span class="c">Item</span><span class="w140">Reviewer</span><span class="w220">${tab === 'waiting' ? 'Waited (reply expected in 5 days)' : 'Note'}</span><span class="w120"></span></div>
           ${base.filter(x => x.state === tab).map(x => `<a class="tr link" href="${href(x.key, x.v, 'final')}"><span class="w60">${badge(codeOf(x.key))}</span>${itemCell(x.key, x.v)}<span class="w140">${x.by}</span>
             <span class="w220">${tab === 'waiting' ? `<span class="meter ${x.days > SLA ? 'late' : ''}"><i style="width:${Math.min(100, x.days / SLA * 100)}%"></i></span><span class="sub">${x.days} days${x.days > SLA ? ', late' : ''}</span>` : `<span class="${tab === 'approved' ? 'muted' : ''}">${x.note}</span>`}</span>
-            <span class="w120" style="text-align:right">${tab === 'waiting' ? `<button class="btn" data-act="toast" data-msg="Reminder sent to ${x.by}">Remind</button>` : tab === 'changes' ? '<span class="btn">Open</span>' : ''}</span></a>`).join('') || empty('inbox', 'Nothing here', 'Versions move here when a client is asked to review.')}</div>`;
+            <span class="w120" style="text-align:right">${tab === 'waiting' ? `<button class="btn" data-act="m-open" data-m="remind" data-what="${x.by}">Remind</button>` : tab === 'changes' ? '<span class="btn">Open</span>' : ''}</span></a>`).join('') || empty('inbox', 'Nothing here', 'Versions move here when a client is asked to review.')}</div>`;
         break;
       }
       // ---------------- Open versions ----------------
@@ -137,13 +137,13 @@
         body = `<div class="table"><div class="tr th"><span class="w60">Client</span><span class="c">Item</span><span class="w80">Priority</span><span class="w120">Due</span><span class="w120">Clock</span><span class="w140"></span></div>
           ${sets[tab].map(x => `<a class="tr link" href="${href(x.key)}"><span class="w60">${badge(codeOf(x.key))}</span>${itemCell(x.key)}<span class="w80">${x.priority ? chip(x.priority, x.priority === 'P1' ? 'bad' : x.priority === 'P2' ? 'warn' : '') : '<span class="muted">None</span>'}</span>
             <span class="w120 ${x.due ? '' : 'muted'}">${x.due || 'Not set'}</span><span class="w120">${x.days == null ? '<span class="muted">No clock</span>' : x.days < 0 ? chip(`${-x.days} days over`, 'bad') : x.days <= 7 ? chip(`${x.days} day${x.days === 1 ? "" : "s"} left`, 'warn') : `<span class="muted">${x.days} days left</span>`}</span>
-            <span class="w140" style="text-align:right">${x.priority ? `<button class="btn" data-act="toast" data-msg="Opens the next version of ${x.key}">Start next version</button>` : `<button class="btn" data-act="toast" data-msg="Set priority: P1, P2 or P3">Set priority</button>`}</span></a>`).join('') || empty('timer', 'Nothing due', 'Items show here 7 days before their refresh date.')}</div>`;
+            <span class="w140" style="text-align:right">${x.priority ? `<button class="btn" data-act="m-open" data-m="next-version" data-what="${x.key}">Start next version</button>` : `<button class="btn" data-act="m-open" data-m="set-priority" data-what="${x.key}">Set priority</button>`}</span></a>`).join('') || empty('timer', 'Nothing due', 'Items show here 7 days before their refresh date.')}</div>`;
         break;
       }
       // ---------------- Content types ----------------
       case '/manage/content-types': {
         name = 'Content types';
-        pb = pagebar('<div class="tabs"></div>', `<button class="btn primary" data-act="toast" data-msg="New content type drawer: name, code, list it feeds">${I('plus')} New content type</button>`);
+        pb = pagebar('<div class="tabs"></div>', `<button class="btn primary" data-act="m-open" data-m="new-type">${I('plus')} New content type</button>`);
         const used = { ART: [4, 196], SVC: [3, 11], LIP: [2, 14], MED: [2, 6] };
         const dest = { ART: 'Webflow, Sanity, WordPress, Astro', SVC: 'Sanity, Webflow', LIP: 'Posted by hand', MED: 'Package download' };
         body = `<div class="typegrid">${M.types.map(t => `<div class="card typecard"><div class="head"><span class="ticon">${I(t.icon)}</span><h3>${t.label}</h3>${kebab('Rename|Edit fields|Archive')}</div>
@@ -154,7 +154,7 @@
       // ---------------- Writer keys ----------------
       case '/manage/writer-keys': {
         name = 'Writer keys';
-        pb = pagebar(T([['active', 'Active', 2], ['revoked', 'Revoked', 1]], q.get('tab') || 'active'), `<button class="btn primary" data-act="toast" data-msg="New writer key dialog: name, then copy it once">${I('plus')} New writer key</button>`);
+        pb = pagebar(T([['active', 'Active', 2], ['revoked', 'Revoked', 1]], q.get('tab') || 'active'), `<button class="btn primary" data-act="m-open" data-m="new-writer-key">${I('plus')} New writer key</button>`);
         const keys = q.get('tab') === 'revoked' ? [['Old laptop, Priya', '01/06/2026', '19/08/2026', 'All clients']] : [['Writer laptop, Dev', '02/10/2026', '12 min ago', 'All clients'], ['Research runner', '14/09/2026', 'Yesterday', 'NWD, BPH']];
         body = `<div class="table"><div class="tr th"><span class="c">Name</span><span class="w140">Can write to</span><span class="w120">Created</span><span class="w120">Last used</span><span class="w32"></span></div>
           ${keys.map(([n, c, l, s]) => `<div class="tr"><span class="c" style="display:flex;gap:10px;align-items:center"><span class="ticon">${I('key-round')}</span><span class="ttl">${n}</span></span><span class="w140">${s}</span><span class="w120 muted">${c}</span><span class="w120 muted">${l}</span><span class="w32">${q.get('tab') === 'revoked' ? '' : kebab('Rename|Revoke key')}</span></div>`).join('')}</div>`;
@@ -188,7 +188,7 @@
         const tab = q.get('tab') || 'all';
         const shown = rows.filter(x => tab === 'all' || (tab === 'items' && x[0] === 'file-text') || (tab === 'keys' && x[0] === 'key-round'));
         body = `<div class="table"><div class="tr th"><span class="c">What</span><span class="w60">Client</span><span class="w140">Deleted by</span><span class="w120">Deleted</span><span class="w120">Kept for</span><span class="w140"></span></div>
-          ${shown.map(([ic, n, k, code, by, when, left]) => `<div class="tr"><span class="c" style="display:flex;gap:10px;align-items:center"><span class="ticon">${I(ic)}</span><span><span class="ttl">${n}</span><span class="sub mono">${k}</span></span></span><span class="w60">${badge(code)}</span><span class="w140">${by}</span><span class="w120 muted">${when}</span><span class="w120">${left > 7 ? `<span class="muted">${left} days</span>` : left > 0 ? chip(left + ' days', 'warn') : chip('Last day', 'bad')}</span><span class="w140" style="text-align:right;display:flex;gap:6px;justify-content:flex-end"><button class="btn" data-act="toast" data-msg="${n} restored">Restore</button>${kebab('Delete for ever')}</span></div>`).join('') || empty('trash-2', 'Trash is empty', 'Deleted clients, items and keys stay here for 30 days.')}</div>`;
+          ${shown.map(([ic, n, k, code, by, when, left]) => `<div class="tr"><span class="c" style="display:flex;gap:10px;align-items:center"><span class="ticon">${I(ic)}</span><span><span class="ttl">${n}</span><span class="sub mono">${k}</span></span></span><span class="w60">${badge(code)}</span><span class="w140">${by}</span><span class="w120 muted">${when}</span><span class="w120">${left > 7 ? `<span class="muted">${left} days</span>` : left > 0 ? chip(left + ' days', 'warn') : chip('Last day', 'bad')}</span><span class="w140" style="text-align:right;display:flex;gap:6px;justify-content:flex-end"><button class="btn" data-act="m-open" data-m="confirm" data-what="Restore">Restore</button>${kebab('Delete for ever')}</span></div>`).join('') || empty('trash-2', 'Trash is empty', 'Deleted clients, items and keys stay here for 30 days.')}</div>`;
         break;
       }
       // ---------------- Inbox ----------------

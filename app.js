@@ -66,6 +66,8 @@
       if (m) { toast(`Old address "${name}" redirected here`); location.replace('#' + to(m)); return; }
     }
     if (S.role === 'client' && !r.path.startsWith('/c/') && r.path !== '/map') { location.replace('#/c/northwind/home'); return; }
+    const sk = document.querySelector('.body'); if (sk && !r.q.get('m') && !r.q.get('drawer') && !r.q.get('dialog') && route.last !== r.path) { sk.innerHTML = '<div class="skel"><div class="skeleton" style="width:40%"></div><div class="skeleton"></div><div class="skeleton" style="width:85%"></div><div class="skeleton" style="width:70%"></div></div>'; route.last = r.path; clearTimeout(route.t); route.t = setTimeout(() => render(parse()), 140); return; }
+    route.last = r.path;
     render(r);
   }
 
@@ -77,6 +79,7 @@
     else if (p[0] !== 'c') { view = window.ALL.view(r, ctx()); view.sidebar = allSidebar(r.path); }
     else if (p[2] === 'i') view = window.ITEM.view(r, ctx());
     else view = clientLevel(r);
+    const ov = window.EXTRA.overlay(r, ctx()); if (ov) Object.assign(view, ov);
     $('#app').innerHTML = frame(view, r);
     if (window.lucide) lucide.createIcons({ attrs: { class: 'lucide' } });
     bindAfterRender();
@@ -152,7 +155,7 @@
     let body = '', pb = '', crumbs = '';
     switch (path) {
       case '/clients': crumbs = crumb('Clients');
-        pb = pagebar(`<div class="tabs"><input class="input search" placeholder="Search clients" value="${esc(r.q.get('q') || '')}" data-act="qinput" data-k="q"></div>`, `<button class="btn primary" data-act="toast" data-msg="Add client opens a drawer (not drawn)">${I('plus')} Add client</button>`);
+        pb = pagebar(`<div class="tabs"><input class="input search" placeholder="Search clients" value="${esc(r.q.get('q') || '')}" data-act="qinput" data-k="q"></div>`, `<button class="btn primary" data-act="m-open" data-m="add-client">${I('plus')} Add client</button>`);
         body = table(`<span class="w60">Code</span><span class="c">Name</span><span class="w100">CMS</span><span class="w80">Live</span><span class="w100">In production</span><span class="w120">Waiting on client</span><span class="w120">Refresh overdue</span><span class="w80">Record</span>`,
           M.clients.filter(c => !r.q.get('q') || c.name.toLowerCase().includes(r.q.get('q').toLowerCase())).map(c => `<a class="tr link" href="#/c/${c.slug}/home"><span class="w60 mono">${c.code}</span><span class="c" style="font-weight:600">${esc(c.name)}</span><span class="w100">${c.cms}</span><span class="w80">${c.live}</span><span class="w100">${c.production}</span><span class="w120">${c.waiting}</span><span class="w120">${c.overdue ? chip(c.overdue + ' overdue', 'bad') : '0'}</span><span class="w80">${c.record ? 'On' : chip('Off')}</span></a>`));
         break;
@@ -181,12 +184,12 @@
           f(M.refresh).filter(x => rt === 'all' || x.state === rm[rt]).map(x => `<a class="tr link" href="${keyLink(x.key)}"><span class="w180 mono">${x.key}</span><span class="w60 mono">${x.client}</span><span class="w80">${x.priority || '<span class="muted">None</span>'}</span><span class="c">${x.due || '<span class="muted">Set a priority first</span>'}</span><span class="w140">${x.state === 'Overdue' ? chip('Overdue', 'bad') : x.state === 'Due soon' ? chip('Due soon', 'warn') : chip(x.state)}</span></a>`));
         break;
       case '/manage/content-types': crumbs = crumb('Content types');
-        pb = pagebar('<div class="tabs"></div>', `<button class="btn primary" data-act="toast" data-msg="New content type drawer (not drawn)">${I('plus')} New content type</button>`);
+        pb = pagebar('<div class="tabs"></div>', `<button class="btn primary" data-act="m-open" data-m="new-type">${I('plus')} New content type</button>`);
         body = table(`<span class="c">Type</span><span class="w80">Code</span><span class="w140">Feeds list</span><span class="w120">Clients using</span>`,
           M.types.map(t => `<div class="tr"><span class="c" style="font-weight:600">${t.label}</span><span class="w80 mono">${t.code}</span><span class="w140">${t.label}</span><span class="w120">${M.clients.length}</span></div>`));
         break;
       case '/manage/writer-keys': crumbs = crumb('Writer keys');
-        pb = pagebar('<div class="tabs"></div>', `<button class="btn primary" data-act="toast" data-msg="New writer key dialog (same as today)">${I('plus')} New writer key</button>`);
+        pb = pagebar('<div class="tabs"></div>', `<button class="btn primary" data-act="m-open" data-m="new-writer-key">${I('plus')} New writer key</button>`);
         body = table(`<span class="c">Name</span><span class="w140">Created</span><span class="w140">Last used</span><span class="w32"></span>`,
           M.writerKeys.map(k => `<div class="tr"><span class="c" style="font-weight:600">${k.name}</span><span class="w140 muted">${k.created}</span><span class="w140 muted">${k.lastUsed}</span><span class="w32"><button class="kebab" data-act="rowmenu" data-items="Revoke key">${I('more-horizontal')}</button></span></div>`));
         break;
@@ -247,10 +250,12 @@
     if (section === 'list') return Object.assign(out, listPage(r, c, a));
     if (section === 'review') return Object.assign(out, reviewPage(r, c, a));
     if (section === 'setup' && a === 'authors') return Object.assign(out, authorsPage(r, c, b || 'authors'));
+    if (section === 'setup' && a === 'connections' && b === 'fieldset') return Object.assign(out, window.EXTRA.fieldset(r, c, ctx()));
     if (section === 'setup' && a === 'connections') return Object.assign(out, window.SETUP.connections(r, c, b || 'cms', ctx()));
     if (section === 'setup' && a === 'settings') return Object.assign(out, window.SETUP.settings(r, c, b || 'general', ctx()));
     if (section === 'people') return Object.assign(out, peoplePage(r, c, a));
-    if (section === 'waiting') return Object.assign(out, { crumbs: '<b>Waiting on you</b>', body: table(`<span class="w180">Version</span><span class="c">Title</span><span class="w140">Waiting since</span>`, [`<a class="tr link" href="${base}/i/NWD-ART-0011/v/1/final"><span class="w180 mono">NWD-ART-0011-V1</span><span class="c">Revenue orchestration platforms, explained</span><span class="w140 muted">28/11/2026</span></a>`]) });
+    if (section === 'waiting') return Object.assign(out, window.EXTRA.waiting(c, ctx()));
+    if (section === 'waiting-old') return Object.assign(out, { crumbs: '<b>Waiting on you</b>', body: table(`<span class="w180">Version</span><span class="c">Title</span><span class="w140">Waiting since</span>`, [`<a class="tr link" href="${base}/i/NWD-ART-0011/v/1/final"><span class="w180 mono">NWD-ART-0011-V1</span><span class="c">Revenue orchestration platforms, explained</span><span class="w140 muted">28/11/2026</span></a>`]) });
     return Object.assign(out, homePage(r, c));
   }
 
@@ -279,7 +284,7 @@
     if (q) items = items.filter(i => (i.title + i.key).toLowerCase().includes(q));
     const path = r.path;
     const pb = pagebar(tabs([['all', `All ${counts.all}`, withQ(path, r.q, { tab: 'all' })], ['progress', `In progress ${counts.progress}`, withQ(path, r.q, { tab: 'progress' })], ['live', `Live ${counts.live}`, withQ(path, r.q, { tab: 'live' })], ['refresh', `Refresh due ${counts.refresh}`, withQ(path, r.q, { tab: 'refresh' })]], tab),
-      `<input class="input search" placeholder="Search titles or keys" value="${esc(r.q.get('q') || '')}" data-act="qinput" data-k="q"><button class="btn" data-act="toast" data-msg="Filters: funnel, priority, stage, author (in the URL)">${I('sliders-horizontal')} Filters</button>${clientMode() ? '' : `<a class="btn primary" href="${withQ(path, r.q, { drawer: 'register' })}">${I('plus')} Register</a>`}`);
+      `<input class="input search" placeholder="Search titles or keys" value="${esc(r.q.get('q') || '')}" data-act="qinput" data-k="q"><button class="btn" data-act="m-open" data-m="filters">${I('sliders-horizontal')} Filters</button>${clientMode() ? '' : `<a class="btn primary" href="${withQ(path, r.q, { drawer: 'register' })}">${I('plus')} Register</a>`}`);
     const out = { crumbs: `<b>${t.label}</b>`, pagebar: pb, body: `<div class="table">${items.map(i => itemRow(c, i)).join('') || '<div class="empty">No items match.</div>'}</div>` };
     if (r.q.get('drawer') === 'register') out.drawer = registerDrawer(r, t);
     return out;
@@ -306,7 +311,7 @@
 
   function authorsPage(r, c, sub) {
     const base = `#/c/${c.slug}/setup/authors`;
-    const pb = pagebar(tabs([['authors', 'Authors', base + '/authors'], ['categories', 'Categories', base + '/categories'], ['subcategories', 'Subcategories', base + '/subcategories']], sub), `<button class="btn primary" data-act="toast" data-msg="Add opens a drawer">${I('plus')} Add</button>`);
+    const pb = pagebar(tabs([['authors', 'Authors', base + '/authors'], ['categories', 'Categories', base + '/categories'], ['subcategories', 'Subcategories', base + '/subcategories']], sub), `<button class="btn primary" data-act="m-open" data-m="${sub === 'authors' ? 'add-author' : 'add-category'}">${I('plus')} Add</button>`);
     let body;
     if (sub === 'categories') body = table('<span class="c">Category</span><span class="w120">Subcategories</span><span class="w32"></span>', M.categories.map(k => `<div class="tr"><span class="c">${k.name}</span><span class="w120">${k.subs.length}</span><span class="w32"><button class="kebab" data-act="rowmenu" data-items="Rename|Delete">${I('more-horizontal')}</button></span></div>`));
     else if (sub === 'subcategories') body = table('<span class="c">Subcategory</span><span class="w180">Category</span>', M.categories.flatMap(k => k.subs.map(s => `<div class="tr"><span class="c">${s}</span><span class="w180">${k.name}</span></div>`)));
@@ -334,6 +339,7 @@ Authorization: Bearer mx_live_...</pre></div>`;
       ${g('Connections', [[s + '/setup/connections/cms', 'CMS destination'], [s + '/setup/connections/cms?drawer=webflow', 'Webflow drawer'], [s + '/setup/connections/cms?drawer=wordpress', 'WordPress drawer'], [s + '/setup/connections/cms?drawer=sanity', 'Sanity drawer'], [s + '/setup/connections/types', 'Content types and fields'], [s + '/setup/connections/types?drawer=svc', 'Service pages type drawer'], [s + '/setup/connections/gsc', 'Search Console'], [s + '/setup/connections/social', 'LinkedIn and Medium'], [s + '/setup/connections/keys', 'Read API keys']])}
       ${g('Settings', ['general', 'people', 'brand', 'release', 'refresh', 'visibility', 'standing', 'comments', 'ids'].map(x => [s + '/setup/settings/' + x, window.SETUP.SETTINGS_LABELS[x]]))}
       ${g('One item (NWD-ART-0007)', [[s + '/i/NWD-ART-0007/overview', 'Overview'], [s + '/i/NWD-ART-0007/research', 'Research bank'], [s + '/i/NWD-ART-0007/questions', 'Questions'], [s + '/i/NWD-ART-0007/search', 'Search results'], [s + '/i/NWD-ART-0007/performance', 'Performance'], [s + '/i/NWD-ART-0007/feedback', 'Feedback and lessons'], [s + '/i/NWD-ART-0007/v/2/brief', 'V2 Brief'], [s + '/i/NWD-ART-0007/v/2/outline', 'V2 Outline'], [s + '/i/NWD-ART-0007/v/2/drafts', 'V2 Drafts and reviews'], [s + '/i/NWD-ART-0007/v/2/factcheck', 'V2 Fact check'], [s + '/i/NWD-ART-0007/v/2/final', 'V2 Final article (Push, Publish, Open preview)'], [s + '/i/NWD-ART-0007/v/2/assets', 'V2 Assets'], [s + '/i/NWD-ART-0007/v/2/checks', 'V2 Team checks'], [s + '/i/NWD-ART-0007/v/2/edit', 'V2 Edit']])}
+      ${g('New in this round', [['/clients?m=add-client', 'Add client'], ['/manage/content-types?m=new-type', 'New content type'], ['/manage/writer-keys?m=new-writer-key', 'New writer key'], [s + '/setup/connections/types?m=add-ctype', 'Add a type for this client'], [s + '/setup/connections/cms?m=add-provider', 'Add a custom provider'], [s + '/setup/authors/authors?m=add-author', 'Add author'], [s + '/setup/authors/categories?m=add-category', 'Add category'], [s + '/list/articles?m=filters', 'List filters'], [s + '/setup/connections/fieldset', 'Sanity field set setup'], [s + '/setup/settings/release?m=record-off', 'Switch the record off'], [s + '/setup/settings/general?m=trash-client&what=Northwind%20Analytics', 'Move client to trash'], ['/manage/writer-keys?m=confirm&what=Revoke%20key', 'Confirm: Revoke key'], ['/work/refresh?m=set-priority&what=KSL-ART-0006', 'Set priority'], ['/work/refresh?m=next-version&what=NWD-ART-0009', 'Start next version'], ['/work/client-review?m=remind&what=Dr.%20Ines%20Ruiz', 'Remind client'], [s + '/i/NWD-ART-0007/v/2/final?m=comments', 'Comments'], [s + '/waiting', 'Waiting on you (switch to Client)']])}
       ${g('Edit fields by type', [[s + '/i/NWD-ART-0007/v/2/edit', 'Article'], [s + '/i/NWD-SVC-0003/v/1/edit', 'Service page'], [s + '/i/NWD-LIP-0004/v/1/edit', 'LinkedIn Pulse'], [s + '/i/NWD-MED-0002/v/1/edit', 'Medium']])}
       ${g('Old addresses (each one redirects)', ['/admin', '/admin/orgs', '/admin/reviews', '/admin/setup/northwind/general', '/admin/setup/northwind/people', '/admin/setup/northwind/connections', '/admin/setup/northwind/publishing', '/admin/setup/northwind/brand', '/admin/setup/northwind/taxonomies', '/admin/setup/northwind/comments', '/admin/orgs/northwind/settings', '/admin/orgs/northwind/blogs', '/northwind/blogs', '/team/items/NWD-ART-0009'].map(x => [x, x]))}
       </div>`;
@@ -368,10 +374,10 @@ Authorization: Bearer mx_live_...</pre></div>`;
     else if (a === 'rowmenu') {
       rm && rm.remove();
       const box = t.getBoundingClientRect();
-      document.body.insertAdjacentHTML('beforeend', `<div class="menu" id="row-menu" style="position:fixed;top:${box.bottom + 4}px;left:${Math.min(box.right - 180, innerWidth - 196)}px;min-width:180px">${t.dataset.items.split('|').map(x => `<button class="${/Revoke|Delete|Remove/.test(x) ? 'danger' : ''}" data-act="toast" data-msg="${x}: confirm dialog (as today)">${x}</button>`).join('')}</div>`);
+      document.body.insertAdjacentHTML('beforeend', `<div class="menu" id="row-menu" style="position:fixed;top:${box.bottom + 4}px;left:${Math.min(box.right - 180, innerWidth - 196)}px;min-width:180px">${t.dataset.items.split('|').map(x => `<button class="${/Revoke|Delete|Remove/.test(x) ? 'danger' : ''}" data-act="m-open" data-m="${x === 'Edit' ? 'add-author' : x === 'Rename' && location.hash.includes('/authors') ? 'add-category' : 'confirm'}" data-what="${x === 'Edit' ? 'Priya Natarajan' : x === 'Rename' && location.hash.includes('/authors') ? 'Sales analytics' : x}">${x}</button>`).join('')}</div>`);
     }
     else if (a === 'reg-check') $('#reg-check').innerHTML = `<div class="card" style="padding:12px 14px;gap:6px"><b>Check passed</b><div class="muted">No other item targets this keyword or URL. Search volume 1,900 a month.</div></div>`;
-    else if (window.SETUP.onClick(a, t, r, ctx()) || window.ITEM.onClick(a, t, r, ctx()) || window.PUSH.onClick(a, t, r, ctx())) route();
+    else if (window.EXTRA.onClick(a, t, r, ctx()) || window.SETUP.onClick(a, t, r, ctx()) || window.ITEM.onClick(a, t, r, ctx()) || window.PUSH.onClick(a, t, r, ctx())) route();
   });
 
   let toastTimer;

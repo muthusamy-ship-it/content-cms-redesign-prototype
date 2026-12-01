@@ -318,3 +318,28 @@ textarea.input { min-height: 80px; resize: vertical; }
 @media (max-width: 767px) { .frow { grid-template-columns: 22px minmax(0, 1fr); } .fval, .fnote { grid-column: 2; } .stepper b { width: 10px; } .pushlog div { grid-template-columns: 1fr; } }
 .pushgrid > *, .pushleft > * { min-width: 0; }
 @media (max-width: 767px) { .pushbar { bottom: -90px; } body:has(.pushbar) .guide { display: none; } .pushbar .seg { order: 3; } .pushbar .btn.primary { flex: 1; justify-content: center; } }
+
+/* Drawers, dialogs and extras */
+.drawer .df { display: flex; gap: 8px; justify-content: flex-end; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); }
+.dfoot { display: flex; gap: 8px; justify-content: flex-end; }
+.hint { flex-direction: row; align-items: flex-start; gap: 10px; padding: 12px 14px; background: var(--hover); font-size: 12.5px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chipbtn { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--ground); font-size: 12.5px; }
+.chipbtn.on { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+.prio { display: flex; flex-direction: column; gap: 8px; }
+.prioopt { flex-direction: row; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.thread { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.anchor { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; padding-left: 8px; border-left: 3px solid var(--warn); }
+.cmt { display: flex; gap: 10px; font-size: 13px; line-height: 18px; }
+.avatar.sm.client { background: var(--info-bg); color: var(--info); }
+.avatar.sm.team { background: var(--ok-bg); color: var(--ok); }
+.replybox { display: flex; gap: 6px; }
+.replybox .input { padding: 6px 10px; }
+.newc { padding: 14px; gap: 8px; }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+.drop svg.lucide { width: 22px; height: 22px; color: var(--muted); }
+.waitgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.waitcard h3 { margin: 0; }
+.waitbtns { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 6px; }
+.skel { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.skel .skeleton { height: 16px; }
