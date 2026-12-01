@@ -371,7 +371,7 @@ Authorization: Bearer mx_live_...</pre></div>`;
       document.body.insertAdjacentHTML('beforeend', `<div class="menu" id="row-menu" style="position:fixed;top:${box.bottom + 4}px;left:${Math.min(box.right - 180, innerWidth - 196)}px;min-width:180px">${t.dataset.items.split('|').map(x => `<button class="${/Revoke|Delete|Remove/.test(x) ? 'danger' : ''}" data-act="toast" data-msg="${x}: confirm dialog (as today)">${x}</button>`).join('')}</div>`);
     }
     else if (a === 'reg-check') $('#reg-check').innerHTML = `<div class="card" style="padding:12px 14px;gap:6px"><b>Check passed</b><div class="muted">No other item targets this keyword or URL. Search volume 1,900 a month.</div></div>`;
-    else if (window.SETUP.onClick(a, t, r, ctx()) || window.ITEM.onClick(a, t, r, ctx())) route();
+    else if (window.SETUP.onClick(a, t, r, ctx()) || window.ITEM.onClick(a, t, r, ctx()) || window.PUSH.onClick(a, t, r, ctx())) route();
   });
 
   let toastTimer;

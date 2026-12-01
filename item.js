@@ -42,7 +42,9 @@
     const pushLabel = { articles: 'Push to Webflow', 'service-pages': 'Push to Sanity', linkedin: 'Post to LinkedIn', medium: 'Medium package' }[it.type];
     const pushIcon = { articles: 'upload', 'service-pages': 'upload', linkedin: 'send', medium: 'package' }[it.type];
     const isLive = S.published[vlabel] || v === it.live;
-    const teamActions = clientMode() ? '' : `<button class="btn" data-act="view-as">${I('eye')}<span class="lbl">View as client</span></button><a class="btn" href="${fin}?drawer=push">${I(pushIcon)}<span class="lbl">${pushLabel}</span></a>${isLive ? chip('Live', 'ok') : `<a class="btn primary" href="${fin}?dialog=publish">${I('rocket')}<span class="lbl">Publish</span></a>`}`;
+    const pushHref = ['articles', 'service-pages'].includes(it.type) ? `${base}/v/${v}/push` : `${fin}?drawer=push`;
+    const pushBtn = isLive ? `<a class="btn" href="${pushHref}">${I(pushIcon)}<span class="lbl">${pushLabel}</span></a>` : `<span class="btn locked" title="Publish this version first. Push unlocks once it is published.">${I('lock')}<span class="lbl">${pushLabel}</span></span>`;
+    const teamActions = clientMode() ? '' : `<button class="btn" data-act="view-as">${I('eye')}<span class="lbl">View as client</span></button>${pushBtn}${isLive ? chip('Published', 'ok') : `<a class="btn primary" href="${fin}?dialog=publish">${I('rocket')}<span class="lbl">Publish</span></a>`}`;
     const top = `<button class="btn" data-act="preview" data-key="${it.key}" data-v="${v}" data-slug="${c.slug}">${I('external-link')}<span class="lbl">Open preview</span></button>${teamActions}`;
     const out = { sidebar: sidebar(c, it, v, page, X), crumbs, top };
     const P = (t, cur, right) => pagebar(tabs(t.map(([id, l]) => [id, l, withQ(r.path, r.q, { t: id })]), cur), right);
@@ -73,6 +75,7 @@ They need a shortlist with prices, the one feature each tool does best, and a cl
       case 'assets': out.pagebar = P(clientMode() ? [['in', 'In the article']] : [['all', 'All'], ['in', 'In the article'], ['proposed', 'Proposed'], ['rejected', 'Rejected']], sub || (clientMode() ? 'in' : 'all')); out.body = `<div class="row2">${['Pricing comparison chart', 'Hero: sales call', 'Feature matrix'].map((n, i) => `<div class="card" style="flex:0 0 220px;padding:12px;gap:8px"><div style="height:110px;border-radius:8px;background:linear-gradient(135deg,var(--info-bg),var(--hover))"></div><b>${n}</b><div class="muted" style="font-size:12px">Alt text ${[62, 48, 55][i]} characters</div>${i === 2 ? chip('Proposed') : chip('In the article', 'ok')}</div>`).join('')}</div>`; break;
       case 'checks': out.pagebar = P([['checks', 'Checks'], ['files', 'Files']], sub || 'checks'); out.body = sub === 'files' ? X.table('<span class="c">File</span><span class="w140">Visibility</span><span class="w140">Filed</span>', X.M.fileTypes.slice(0, 6).map(([n, d]) => `<div class="tr"><span class="c">${n}</span><span class="w140">${S.vis[n] === 'Client' ? 'Visible to the client' : 'Team only'}</span><span class="w140 muted">29/11/2026</span></div>`)) : X.table('<span class="c">Check</span><span class="w60">Round</span><span class="w140">Who may hold it</span><span class="w140">State</span>', [['First check', 1, 'Editors', chip('Passed', 'ok')], ['Second check', 1, 'Editors', chip('Waiting', 'info')], ['Final check', 0, 'Final checker', chip('Not started')]].map(([a, b, cc, d]) => `<div class="tr"><span class="c">${a}</span><span class="w60">${b}</span><span class="w140">${cc}</span><span class="w140">${d}</span></div>`)); break;
       case 'edit': return Object.assign(out, editPage(r, c, it, v, X));
+      case 'push': return Object.assign(out, window.PUSH.page(r, c, it, v, X, vlabel, isLive));
       default: return Object.assign(out, finalPage(r, c, it, v, X, vlabel, state));
     }
     if (clientMode() && ['brief', 'outline', 'final', 'assets'].includes(page)) out.body = `<div>${chip('Checked by your team', 'ok')}</div>` + out.body;
@@ -112,7 +115,7 @@ They need a shortlist with prices, the one feature each tool does best, and a cl
       default: out.body = article;
     }
     if (cm) out.body = `<div>${chip('Checked by your team', 'ok')}</div>` + out.body;
-    if (r.q.get('drawer') === 'push') {
+    if (r.q.get('drawer') === 'push' && (S.published[vlabel] || v === it.live)) {
       const close = withQ(r.path, r.q, { drawer: null });
       const D = (title, inner) => `<div class="drawer"><div class="dh"><h2>${title}</h2><a href="${close}">${I('x')}</a></div><div class="db">${inner}</div></div>`;
       const checks = list => `<div class="table">${list.map(([a, b, tone]) => `<div class="tr"><span class="c">${a}</span>${chip(b, tone)}</div>`).join('')}</div>`;
@@ -164,7 +167,7 @@ Transcription accuracy, CRM sync...</textarea></div></div>`; break;
   function onClick(a, t, r, X) {
     if (a === 'preview') { window.open(`preview.html?slug=${t.dataset.slug}&key=${t.dataset.key}&v=${t.dataset.v}&theme=${X.S.theme}`, '_blank'); return false; }
     if (a === 'push') { X.S.pushed[t.dataset.v] = true; X.toast(t.dataset.msg || 'Pushed as a draft'); return true; }
-    if (a === 'publish') { X.S.published[t.dataset.v] = true; X.toast(`${t.dataset.v} is live`); const n = new URLSearchParams(r.q); n.delete('dialog'); n.set('t', 'indexing'); location.hash = r.path + '?' + n; return false; }
+    if (a === 'publish') { X.S.published[t.dataset.v] = true; X.toast(`${t.dataset.v} is published. Push is now unlocked.`); const n = new URLSearchParams(r.q); n.delete('dialog'); location.hash = r.path + (n.toString() ? '?' + n : ''); return false; }
     return false;
   }
 
