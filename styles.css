@@ -456,3 +456,31 @@ textarea.input { min-height: 80px; resize: vertical; }
 @media (max-width: 767px) { .fsep { display: none; } .filterrow { gap: 5px; } .fglabel { flex-basis: 100%; margin-top: 4px; } .vlegend { margin-left: 0; } .vrow .w180 { width: 100% !important; text-align: left !important; } }
 .fbtn { display: none; }
 @media (max-width: 767px) { .fbtn { display: inline-flex; } .filterrow { display: none; } .filterrow.open { display: flex; } }
+
+/* Multi-select filter dropdowns */
+.msel { position: relative; }
+.msel summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); cursor: pointer; font-size: 12.5px; white-space: nowrap; user-select: none; }
+.msel summary::-webkit-details-marker { display: none; }
+.msel summary:hover { border-color: var(--muted); }
+.msel summary svg.lucide { width: 13px; height: 13px; color: var(--muted); transition: transform .15s; }
+.msel[open] summary svg.lucide { transform: rotate(180deg); }
+.mlabel { color: var(--muted); }
+.mval { font-weight: 600; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.msel.has summary { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 8%, var(--ground)); }
+.mpanel { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 240px; background: var(--ground); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.14); padding: 6px; display: flex; flex-direction: column; }
+.mhead { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 6px; }
+.mlink { border: 0; background: none; color: var(--info); font-size: 12px; padding: 0; }
+.mopt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.mopt:hover { background: var(--hover); }
+.mopt input { position: absolute; opacity: 0; pointer-events: none; }
+.mbox { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--line); display: grid; place-items: center; flex-shrink: 0; background: var(--ground); }
+.mbox svg.lucide { width: 12px; height: 12px; opacity: 0; color: var(--on-navy); stroke-width: 3; }
+.mopt input:checked + .mbox { background: var(--navy); border-color: var(--navy); }
+.mopt input:checked + .mbox svg.lucide { opacity: 1; }
+.mcount { color: var(--muted); font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--chip); }
+.mfoot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 6px 4px; margin-top: 4px; border-top: 1px solid var(--line); }
+.activechips { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; }
+.achip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; background: var(--info-bg); color: var(--info); font-size: 12px; }
+.achip svg.lucide { width: 12px; height: 12px; }
+@media (max-width: 767px) { .mpanel { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; } .filterrow .msel { flex: 1 1 calc(50% - 6px); } .msel summary { width: 100%; justify-content: space-between; } }
+@media (max-width: 767px) { .mpanel { z-index: 46; box-shadow: 0 -10px 40px rgba(0,0,0,.25); } }

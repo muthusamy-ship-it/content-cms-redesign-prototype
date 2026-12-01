@@ -302,16 +302,26 @@
     items = items.slice().sort(sort === 'version' ? (a, b) => vOf(b) - vOf(a) : sort === 'title' ? (a, b) => a.title.localeCompare(b.title) : (a, b) => (prio[a.priority] || 9) - (prio[b.priority] || 9));
     const toggle = (k, val) => { const cur = sel(k); const n = cur.includes(val) ? cur.filter(x => x !== val) : cur.concat(val); return withQ(path, q, { [k]: n.join(',') || null }); };
     const cnt = (k, val, fn) => base.filter(fn).length;
-    const group = (label, k, opts) => `<span class="fglabel">${label}</span>${opts.map(([val, l, fn]) => `<a class="fchip ${sel(k).includes(val) ? 'on' : ''}" href="${toggle(k, val)}">${l}<span>${cnt(k, val, fn)}</span></a>`).join('')}`;
+    const group = (label, k, opts) => {
+      const cur = sel(k);
+      const names = opts.filter(o => cur.includes(o[0])).map(o => o[1]);
+      const summary = names.length === 0 ? 'Any' : names.length <= 2 ? names.join(', ') : `${names.length} selected`;
+      return `<details class="msel ${cur.length ? 'has' : ''}" data-k="${k}"><summary><span class="mlabel">${label}</span><span class="mval">${summary}</span>${I('chevron-down')}</summary>
+        <div class="mpanel"><div class="mhead"><b>${label}</b><button class="mlink" data-act="msel-all">Select all</button></div>
+        ${opts.map(([val, l, fn]) => `<label class="mopt"><input type="checkbox" value="${val}" ${cur.includes(val) ? 'checked' : ''}><span class="mbox">${I('check')}</span><span class="c">${l}</span><span class="mcount">${cnt(k, val, fn)}</span></label>`).join('')}
+        <div class="mfoot"><button class="btn" data-act="msel-clear">Clear</button><button class="btn primary" data-act="msel-apply">Apply</button></div></div></details>`;
+    };
     const active = Object.values(F).reduce((a, x) => a + x.length, 0);
     const filterRow = `<div class="filterrow">
-      ${all ? group('Type', 'ty', M.types.map(x => [x.id, x.label, i => i.type === x.id])) + '<i class="fsep"></i>' : ''}
-      ${group('Version', 'v', [['1', 'V1', i => vOf(i) === 1], ['2', 'V2', i => vOf(i) === 2], ['3', 'V3+', i => vOf(i) >= 3]])}<i class="fsep"></i>
-      ${group('Priority', 'p', [['P1', 'P1', i => i.priority === 'P1'], ['P2', 'P2', i => i.priority === 'P2'], ['P3', 'P3', i => i.priority === 'P3']])}<i class="fsep"></i>
-      ${group('Funnel', 'f', [['TOFU', 'TOFU', i => i.funnel === 'TOFU'], ['MOFU', 'MOFU', i => i.funnel === 'MOFU'], ['BOFU', 'BOFU', i => i.funnel === 'BOFU']])}<i class="fsep"></i>
+      ${all ? group('Type', 'ty', M.types.map(x => [x.id, x.label, i => i.type === x.id])) : ''}
+      ${group('Version', 'v', [['1', 'V1', i => vOf(i) === 1], ['2', 'V2', i => vOf(i) === 2], ['3', 'V3+', i => vOf(i) >= 3]])}
+      ${group('Priority', 'p', [['P1', 'P1', i => i.priority === 'P1'], ['P2', 'P2', i => i.priority === 'P2'], ['P3', 'P3', i => i.priority === 'P3']])}
+      ${group('Funnel', 'f', [['TOFU', 'TOFU', i => i.funnel === 'TOFU'], ['MOFU', 'MOFU', i => i.funnel === 'MOFU'], ['BOFU', 'BOFU', i => i.funnel === 'BOFU']])}
       ${group('Stage', 's', [['writing', 'Writing', i => stageGroup(i) === 'writing'], ['checks', 'In checks', i => stageGroup(i) === 'checks'], ['client', 'With client', i => stageGroup(i) === 'client'], ['live', 'Live', i => stageGroup(i) === 'live']])}
-      <span style="flex:1"></span>${active ? `<a class="fclear" href="${withQ(path, q, { ty: null, v: null, p: null, f: null, s: null })}">${I('x')} Clear ${active}</a>` : ''}
-      <select class="input select-sm" data-act="qsel" data-k="sort">${[['priority', 'Sort: priority'], ['version', 'Sort: latest version'], ['title', 'Sort: title']].map(([v, l]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+      ${active ? `<a class="fclear" href="${withQ(path, q, { ty: null, v: null, p: null, f: null, s: null })}">${I('x')} Clear all</a>` : ''}
+      <span style="flex:1"></span>
+      <select class="input select-sm" data-act="qsel" data-k="sort">${[['priority', 'Sort: priority'], ['version', 'Sort: latest version'], ['title', 'Sort: title']].map(([v, l]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${active ? `<div class="activechips">${Object.entries(F).flatMap(([k, vals]) => vals.map(val => `<a class="achip" href="${toggle(k, val)}">${{ ty: 'Type', v: 'Version', p: 'Priority', f: 'Funnel', s: 'Stage' }[k]}: <b>${k === 'v' ? (val === '3' ? 'V3+' : 'V' + val) : k === 'ty' ? type(val).label : k === 's' ? { writing: 'Writing', checks: 'In checks', client: 'With client', live: 'Live' }[val] : val}</b>${I('x')}</a>`)).join('')}</div>` : ''}`;
     const pb = `<div class="pagebar listbar">${tabs([['all', `All ${counts.all}`, withQ(path, q, { tab: 'all' })], ['progress', `In progress ${counts.progress}`, withQ(path, q, { tab: 'progress' })], ['live', `Live ${counts.live}`, withQ(path, q, { tab: 'live' })], ['refresh', `Refresh due ${counts.refresh}`, withQ(path, q, { tab: 'refresh' })]], tab)}
       <input class="input search" placeholder="Search titles or keys" value="${esc(q.get('q') || '')}" data-act="qinput" data-k="q"><button class="btn fbtn" data-act="ftoggle">${I('sliders-horizontal')} Filters${active ? ` <span class="tabn">${active}</span>` : ''}</button>${clientMode() || all ? '' : `<a class="btn primary" href="${withQ(path, q, { drawer: 'register' })}">${I('plus')} Register</a>`}${filterRow}</div>`;
     const row = i => { const n = vOf(i); return `<div class="tr link item-row vrow" data-go="#/c/${c.slug}/i/${i.key}/overview">
@@ -399,11 +409,14 @@ Authorization: Bearer mx_live_...</pre></div>`;
     const menu = $('#switch-menu'), rm = $('#row-menu');
     if (menu && !e.target.closest('#switch-menu') && (!t || t.dataset.act !== 'switcher')) menu.remove();
     if (rm && !e.target.closest('#row-menu') && (!t || t.dataset.act !== 'rowmenu')) rm.remove();
+    document.querySelectorAll('details.msel[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
     if (!t) { const rowgo = e.target.closest('[data-go]'); if (rowgo && !e.target.closest('a,button')) { location.hash = rowgo.dataset.go; return; } if (e.target.closest('.nav a')) $('#shell')?.classList.remove('navopen'); return; }
     const a = t.dataset.act, r = parse();
     if (a === 'switcher') { if (!menu) $('.sidebar').insertAdjacentHTML('beforeend', switcherMenu()); if (window.lucide) lucide.createIcons(); }
     else if (a === 'nav') $('#shell').classList.toggle('navopen');
     else if (a === 'ftoggle') document.querySelector('.filterrow').classList.toggle('open');
+    else if (a === 'msel-all' || a === 'msel-clear') { e.preventDefault(); t.closest('.mpanel').querySelectorAll('input').forEach(x => { x.checked = a === 'msel-all'; }); }
+    else if (a === 'msel-apply') { e.preventDefault(); const d = t.closest('details'); const vals = [...d.querySelectorAll('input:checked')].map(x => x.value); go(withQ(r.path, r.q, { [d.dataset.k]: vals.join(',') || null }).slice(1)); }
     else if (a === 'role') { S.role = t.dataset.v; S.viewingAs = false; save('role', S.role); location.hash = S.role === 'client' ? '#/c/northwind/home' : '#/inbox'; route(); }
     else if (a === 'theme') { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save('theme', S.theme); document.documentElement.dataset.theme = S.theme; route(); }
     else if (a === 'view-as') { S.viewingAs = true; go(`/c/${r.parts[1]}/home`); route(); }
