@@ -431,3 +431,28 @@ textarea.input { min-height: 80px; resize: vertical; }
 .hs-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--ground); color: var(--info); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
 .hs-icon svg.lucide { width: 24px; height: 24px; }
 @media (max-width: 900px) { .editwrap { grid-template-columns: 1fr; } .claims, .answers { grid-template-columns: 1fr; } }
+
+/* List filters */
+.listbar { flex-wrap: wrap; padding-bottom: 10px; }
+.filterrow { flex-basis: 100%; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 4px; }
+.fglabel { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
+.fchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--ground); font-size: 12.5px; }
+.fchip span { color: var(--muted); font-size: 11px; }
+.fchip:hover { border-color: var(--muted); }
+.fchip.on { background: var(--navy); color: var(--on-navy); border-color: var(--navy); font-weight: 600; }
+.fchip.on span { color: inherit; opacity: .75; }
+.fsep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
+.fclear { display: inline-flex; align-items: center; gap: 4px; color: var(--info); font-size: 12.5px; padding: 5px 8px; }
+.listmeta { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; flex-wrap: wrap; }
+.listmeta b { color: var(--ink); }
+.vlegend { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.vlegend .vchip { pointer-events: none; }
+.vrow { cursor: pointer; }
+.vchips { display: flex; gap: 4px; flex-shrink: 0; }
+.vchip { display: inline-grid; place-items: center; min-width: 32px; height: 24px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--ground); color: var(--muted); font: 600 11.5px/1 var(--mono); }
+.vchip:hover { border-color: var(--muted); color: var(--ink); }
+.vchip.live { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.vchip.open { background: var(--info-bg); color: var(--info); border-color: transparent; }
+@media (max-width: 767px) { .fsep { display: none; } .filterrow { gap: 5px; } .fglabel { flex-basis: 100%; margin-top: 4px; } .vlegend { margin-left: 0; } .vrow .w180 { width: 100% !important; text-align: left !important; } }
+.fbtn { display: none; }
+@media (max-width: 767px) { .fbtn { display: inline-flex; } .filterrow { display: none; } .filterrow.open { display: flex; } }

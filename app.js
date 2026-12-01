@@ -223,7 +223,7 @@
     const L = (h, i, l, n) => navLink(`#/c/${slug}${h}`, i, l, cur.startsWith(h), n);
     const items = M.items.filter(i => !clientMode() || i.released);
     const count = t => items.filter(i => i.type === t).length;
-    const content = M.types.map(t => L(`/list/${t.id}`, t.icon, t.label, count(t.id))).join('');
+    const content = L('/list/all', 'layers', 'All content', items.length) + M.types.map(t => L(`/list/${t.id}`, t.icon, t.label, count(t.id))).join('');
     if (clientMode()) {
       return `${switcher(c.name, 'Your content', c.code)}<nav class="nav">
         <div class="group">Home</div>${L('/home', 'house', 'Your content')}${L('/waiting', 'hourglass', 'Waiting on you', 1)}
@@ -278,18 +278,49 @@
   }
 
   function listPage(r, c, typeId) {
-    const t = type(typeId) || M.types[0];
-    const tab = r.q.get('tab') || 'all';
-    const q = (r.q.get('q') || '').toLowerCase();
-    let items = M.items.filter(i => i.type === t.id && (!clientMode() || i.released));
-    const counts = { all: items.length, progress: items.filter(i => i.open).length, live: items.filter(i => i.live).length, refresh: items.filter(i => i.clockTone === 'bad').length };
+    const all = typeId === 'all';
+    const t = all ? { id: 'all', label: 'All content' } : (type(typeId) || M.types[0]);
+    const path = r.path, q = r.q;
+    const tab = q.get('tab') || 'all';
+    const vOf = i => Math.max(i.live, i.open, 1);
+    const sel = k => (q.get(k) || '').split(',').filter(Boolean);
+    const stageGroup = i => i.stageNo >= 10 ? 'live' : i.stageNo === 9 ? 'client' : i.stageNo >= 6 ? 'checks' : 'writing';
+    let base = M.items.filter(i => (all || i.type === t.id) && (!clientMode() || i.released));
+    const counts = { all: base.length, progress: base.filter(i => i.open).length, live: base.filter(i => i.live).length, refresh: base.filter(i => i.clockTone === 'bad').length };
+    let items = base;
     if (tab === 'progress') items = items.filter(i => i.open); if (tab === 'live') items = items.filter(i => i.live); if (tab === 'refresh') items = items.filter(i => i.clockTone === 'bad');
-    if (q) items = items.filter(i => (i.title + i.key).toLowerCase().includes(q));
-    const path = r.path;
-    const pb = pagebar(tabs([['all', `All ${counts.all}`, withQ(path, r.q, { tab: 'all' })], ['progress', `In progress ${counts.progress}`, withQ(path, r.q, { tab: 'progress' })], ['live', `Live ${counts.live}`, withQ(path, r.q, { tab: 'live' })], ['refresh', `Refresh due ${counts.refresh}`, withQ(path, r.q, { tab: 'refresh' })]], tab),
-      `<input class="input search" placeholder="Search titles or keys" value="${esc(r.q.get('q') || '')}" data-act="qinput" data-k="q"><button class="btn" data-act="m-open" data-m="filters">${I('sliders-horizontal')} Filters</button>${clientMode() ? '' : `<a class="btn primary" href="${withQ(path, r.q, { drawer: 'register' })}">${I('plus')} Register</a>`}`);
-    const out = { crumbs: `<b>${t.label}</b>`, pagebar: pb, body: `<div class="table">${items.map(i => itemRow(c, i)).join('') || '<div class="empty">No items match.</div>'}</div>` };
-    if (r.q.get('drawer') === 'register') out.drawer = registerDrawer(r, t);
+    const F = { ty: sel('ty'), v: sel('v'), p: sel('p'), f: sel('f'), s: sel('s') };
+    if (F.ty.length) items = items.filter(i => F.ty.includes(i.type));
+    if (F.v.length) items = items.filter(i => F.v.includes(vOf(i) >= 3 ? '3' : String(vOf(i))));
+    if (F.p.length) items = items.filter(i => F.p.includes(i.priority));
+    if (F.f.length) items = items.filter(i => F.f.includes(i.funnel));
+    if (F.s.length) items = items.filter(i => F.s.includes(stageGroup(i)));
+    const qs = (q.get('q') || '').toLowerCase();
+    if (qs) items = items.filter(i => (i.title + i.key).toLowerCase().includes(qs));
+    const sort = q.get('sort') || 'priority';
+    const prio = { P1: 1, P2: 2, P3: 3 };
+    items = items.slice().sort(sort === 'version' ? (a, b) => vOf(b) - vOf(a) : sort === 'title' ? (a, b) => a.title.localeCompare(b.title) : (a, b) => (prio[a.priority] || 9) - (prio[b.priority] || 9));
+    const toggle = (k, val) => { const cur = sel(k); const n = cur.includes(val) ? cur.filter(x => x !== val) : cur.concat(val); return withQ(path, q, { [k]: n.join(',') || null }); };
+    const cnt = (k, val, fn) => base.filter(fn).length;
+    const group = (label, k, opts) => `<span class="fglabel">${label}</span>${opts.map(([val, l, fn]) => `<a class="fchip ${sel(k).includes(val) ? 'on' : ''}" href="${toggle(k, val)}">${l}<span>${cnt(k, val, fn)}</span></a>`).join('')}`;
+    const active = Object.values(F).reduce((a, x) => a + x.length, 0);
+    const filterRow = `<div class="filterrow">
+      ${all ? group('Type', 'ty', M.types.map(x => [x.id, x.label, i => i.type === x.id])) + '<i class="fsep"></i>' : ''}
+      ${group('Version', 'v', [['1', 'V1', i => vOf(i) === 1], ['2', 'V2', i => vOf(i) === 2], ['3', 'V3+', i => vOf(i) >= 3]])}<i class="fsep"></i>
+      ${group('Priority', 'p', [['P1', 'P1', i => i.priority === 'P1'], ['P2', 'P2', i => i.priority === 'P2'], ['P3', 'P3', i => i.priority === 'P3']])}<i class="fsep"></i>
+      ${group('Funnel', 'f', [['TOFU', 'TOFU', i => i.funnel === 'TOFU'], ['MOFU', 'MOFU', i => i.funnel === 'MOFU'], ['BOFU', 'BOFU', i => i.funnel === 'BOFU']])}<i class="fsep"></i>
+      ${group('Stage', 's', [['writing', 'Writing', i => stageGroup(i) === 'writing'], ['checks', 'In checks', i => stageGroup(i) === 'checks'], ['client', 'With client', i => stageGroup(i) === 'client'], ['live', 'Live', i => stageGroup(i) === 'live']])}
+      <span style="flex:1"></span>${active ? `<a class="fclear" href="${withQ(path, q, { ty: null, v: null, p: null, f: null, s: null })}">${I('x')} Clear ${active}</a>` : ''}
+      <select class="input select-sm" data-act="qsel" data-k="sort">${[['priority', 'Sort: priority'], ['version', 'Sort: latest version'], ['title', 'Sort: title']].map(([v, l]) => `<option value="${v}" ${sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+    const pb = `<div class="pagebar listbar">${tabs([['all', `All ${counts.all}`, withQ(path, q, { tab: 'all' })], ['progress', `In progress ${counts.progress}`, withQ(path, q, { tab: 'progress' })], ['live', `Live ${counts.live}`, withQ(path, q, { tab: 'live' })], ['refresh', `Refresh due ${counts.refresh}`, withQ(path, q, { tab: 'refresh' })]], tab)}
+      <input class="input search" placeholder="Search titles or keys" value="${esc(q.get('q') || '')}" data-act="qinput" data-k="q"><button class="btn fbtn" data-act="ftoggle">${I('sliders-horizontal')} Filters${active ? ` <span class="tabn">${active}</span>` : ''}</button>${clientMode() || all ? '' : `<a class="btn primary" href="${withQ(path, q, { drawer: 'register' })}">${I('plus')} Register</a>`}${filterRow}</div>`;
+    const row = i => { const n = vOf(i); return `<div class="tr link item-row vrow" data-go="#/c/${c.slug}/i/${i.key}/overview">
+      ${all ? `<span class="ticon">${I(type(i.type).icon)}</span>` : ''}
+      <span class="c"><span class="mono muted">${i.key}</span><div class="t">${esc(i.title)}</div><div class="meta">${chip(i.funnel, i.funnel === 'BOFU' ? 'ok' : i.funnel === 'MOFU' ? 'info' : '')}${chip(i.priority, i.priority === 'P1' ? 'bad' : i.priority === 'P2' ? 'warn' : '')}${all ? `<span>${type(i.type).label}</span>` : ''}<span>${i.open ? `V${i.open} at ${i.stage}` : 'No open version'}</span></div></span>
+      <span class="vchips">${Array.from({ length: n }, (_, k) => k + 1).filter(k => !clientMode() || k <= Math.max(i.live, 1)).map(k => `<a href="#/c/${c.slug}/i/${i.key}/v/${k}/${k === i.open ? 'brief' : 'final'}" class="vchip ${k === i.live ? 'live' : k === i.open ? 'open' : ''}" title="${k === i.live ? 'Live' : k === i.open ? 'Open: ' + i.stage : 'Superseded'}">V${k}</a>`).join('')}</span>
+      <span class="w180 clock ${i.clockTone}" style="text-align:right">${i.clock}</span></div>`; };
+    const out = { crumbs: `<b>${t.label}</b>`, pagebar: pb, body: `<div class="listmeta"><b>${items.length}</b> of ${base.length} ${all ? 'items' : t.label.toLowerCase()}<span class="vlegend"><span class="vchip live">V</span>Live<span class="vchip open">V</span>Open<span class="vchip">V</span>Superseded</span></div><div class="table">${items.map(row).join('') || `<div class="emptyx">${I('search-x')}<b>No items match these filters</b><a class="btn" href="${withQ(path, q, { ty: null, v: null, p: null, f: null, s: null, q: null, tab: null })}">Clear filters</a></div>`}</div>` };
+    if (q.get('drawer') === 'register' && !all) out.drawer = registerDrawer(r, t);
     return out;
   }
 
@@ -368,10 +399,11 @@ Authorization: Bearer mx_live_...</pre></div>`;
     const menu = $('#switch-menu'), rm = $('#row-menu');
     if (menu && !e.target.closest('#switch-menu') && (!t || t.dataset.act !== 'switcher')) menu.remove();
     if (rm && !e.target.closest('#row-menu') && (!t || t.dataset.act !== 'rowmenu')) rm.remove();
-    if (!t) { if (e.target.closest('.nav a')) $('#shell')?.classList.remove('navopen'); return; }
+    if (!t) { const rowgo = e.target.closest('[data-go]'); if (rowgo && !e.target.closest('a,button')) { location.hash = rowgo.dataset.go; return; } if (e.target.closest('.nav a')) $('#shell')?.classList.remove('navopen'); return; }
     const a = t.dataset.act, r = parse();
     if (a === 'switcher') { if (!menu) $('.sidebar').insertAdjacentHTML('beforeend', switcherMenu()); if (window.lucide) lucide.createIcons(); }
     else if (a === 'nav') $('#shell').classList.toggle('navopen');
+    else if (a === 'ftoggle') document.querySelector('.filterrow').classList.toggle('open');
     else if (a === 'role') { S.role = t.dataset.v; S.viewingAs = false; save('role', S.role); location.hash = S.role === 'client' ? '#/c/northwind/home' : '#/inbox'; route(); }
     else if (a === 'theme') { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save('theme', S.theme); document.documentElement.dataset.theme = S.theme; route(); }
     else if (a === 'view-as') { S.viewingAs = true; go(`/c/${r.parts[1]}/home`); route(); }
