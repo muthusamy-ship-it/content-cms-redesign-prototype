@@ -78,6 +78,7 @@ They need a shortlist with prices, the one feature each tool does best, and a cl
       case 'push': return Object.assign(out, window.PUSH.page(r, c, it, v, X, vlabel, isLive));
       default: return Object.assign(out, finalPage(r, c, it, v, X, vlabel, state));
     }
+    { const pol = window.POLISH.item(page, sub, it, v, X, c); if (pol) out.body = pol; }
     { const alt = window.EXTRA.subBody(page, sub, it, v, X); if (alt) out.body = alt; }
     if (clientMode() && ['brief', 'outline', 'final', 'assets'].includes(page)) out.body = `<div>${chip('Checked by your team', 'ok')}</div>` + out.body;
     return out;
@@ -115,6 +116,7 @@ They need a shortlist with prices, the one feature each tool does best, and a cl
       case 'preview': out.body = it.type === 'linkedin' ? `<div class="card" style="max-width:560px"><div style="display:flex;gap:10px;align-items:center"><div class="avatar">PN</div><div><b>Priya Natarajan</b><div class="muted">Head of Revenue at Northwind</div></div></div><b style="font-size:16px">${X.esc(it.title)}</b><div>Most forecasts miss because they rely on rep opinion, not call evidence...</div><div><button class="btn" data-act="toast" data-msg="Copied for LinkedIn">${I('copy')} Copy for LinkedIn</button></div></div>` : article; break;
       default: out.body = article;
     }
+    { const pol = window.POLISH.final(sub, it, v, X, c); if (pol) out.body = pol; }
     if (cm) out.body = `<div>${chip('Checked by your team', 'ok')}</div>` + out.body;
     if (r.q.get('drawer') === 'push' && (S.published[vlabel] || v === it.live)) {
       const close = withQ(r.path, r.q, { drawer: null });
@@ -162,6 +164,7 @@ Transcription accuracy, CRM sync...</textarea></div></div>`; break;
       case 'post': body = `<div class="card">${f('Headline', esc(it.title))}${f('Post', 'Most forecasts miss because they rely on rep opinion, not call evidence...', { area: true, h: 240 })}${it.type === 'medium' ? f('Canonical URL', 'https://northwind.example/blog/objections', { mono: true }) : f('Cover image alt text', 'A sales forecast chart')}</div>`; break;
       case 'package': body = `<div class="card">${f('Canonical URL', 'https://northwind.example/blog/objections', { mono: true })}${f('Tags', 'sales, objections, calls')}</div>`; break;
     }
+    { const pe = window.POLISH.edit(sub, it, X); if (pe) body = pe; }
     return { crumbs: `<a href="#/c/${c.slug}/list/${it.type}">${X.type(it.type).label}</a><span class="sep">/</span><span class="mono">${it.key}</span><span class="sep">/</span><b>Edit V${v}</b>`, pagebar: pagebar(tabs(sets.map(([id, l]) => [id, l, withQ(r.path, r.q, { t: id })]), sub), `<a class="btn" href="#/c/${c.slug}/i/${it.key}/v/${v}/final">Cancel</a><button class="btn primary" data-act="toast" data-msg="Saved V${v}" data-go="#/c/${c.slug}/i/${it.key}/v/${v}/final">Save</button>`), body };
   }
 

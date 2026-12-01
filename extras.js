@@ -14,7 +14,7 @@
     const m = r.q.get('m'); if (!m) return null;
     const close = withQ(r.path, r.q, { m: null, what: null, step: null });
     const D = (title, body, foot) => ({ drawer: `<div class="drawer"><div class="dh"><h2>${title}</h2><a href="${close}">${I('x')}</a></div><div class="db">${body}</div>${foot ? `<div class="df">${foot}</div>` : ''}</div>` });
-    const G = (title, body, foot) => ({ dialog: `<h2>${title}</h2>${body}<div class="dfoot">${foot}</div>` });
+    const G = (title, body, foot) => { const tone = foot.includes('danger') ? 'bad' : 'info'; return { dialog: `<div class="dhead"><span class="dicon ${tone}">${I(tone === 'bad' ? 'triangle-alert' : /key|token/i.test(title) ? 'key-round' : /priority/i.test(title) ? 'flag' : /version/i.test(title) ? 'git-branch' : /Remind/.test(title) ? 'bell' : 'sparkles')}</span><h2>${title}</h2></div>${body}<div class="dfoot">${foot}</div>` }; };
     const f = (l, v = '', o = {}) => `<div class="field"><label>${l}</label>${o.sel ? `<select class="input">${o.sel.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select>` : o.area ? `<textarea class="input">${v}</textarea>` : `<input class="input ${o.mono ? 'mono' : ''}" ${o.ph ? `placeholder="${o.ph}"` : ''} value="${v}">`}</div>`;
     const cancel = `<a class="btn" href="${close}">Cancel</a>`;
     const done = (label, msg, cls = 'primary') => `<button class="btn ${cls}" data-act="m-done" data-msg="${esc(msg)}">${label}</button>`;

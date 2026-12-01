@@ -268,6 +268,7 @@
       ? `<div class="kpis"><div class="kpi"><b>${items.filter(i => i.live).length}</b><small>Live</small></div><div class="kpi"><b>1</b><small>Waiting on you</small></div><div class="kpi"><b>${items.filter(i => i.open).length}</b><small>Being written</small></div></div>`
       : `<div class="kpis"><div class="kpi"><b>${c.live}</b><small>Live pieces</small></div><div class="kpi"><b>${c.production}</b><small>In production</small></div><div class="kpi"><b>${c.waiting}</b><small>Waiting on client</small></div><div class="kpi"><b>${c.overdue}</b><small>Refreshes overdue</small></div></div>`;
     const rows = items.slice(0, 5).map(i => itemRow(c, i));
+    { const ph = window.POLISH.home(c, ctx(), items); if (ph) return { crumbs, body: ph }; }
     return { crumbs, body: kp + `<div class="card" style="padding:0;gap:0"><div class="tr" style="font-family:var(--head);font-weight:600">Recent activity</div>${rows.join('')}</div>` };
   }
 
@@ -307,6 +308,9 @@
   }
 
   function reviewPage(r, c, which) {
+    const _o = reviewPageOld(r, c, which); _o.body = window.POLISH.review(which, c, ctx()); return _o;
+  }
+  function reviewPageOld(r, c, which) {
     if (which === 'client-review') return { crumbs: '<b>Client review</b>', pagebar: pagebar(tabs([['w', 'Waiting on client', '#' + r.path], ['c', 'Changes requested', '#' + r.path], ['a', 'Approved', '#' + r.path]], 'w')), body: table(`<span class="w180">Version</span><span class="c">Title</span><span class="w140">Waited</span>`, [`<a class="tr link" href="#/c/${c.slug}/i/NWD-ART-0011/v/1/final"><span class="w180 mono">NWD-ART-0011-V1</span><span class="c">Revenue orchestration platforms, explained</span><span class="w140">3 days</span></a>`]) };
     return { crumbs: '<b>Team checks</b>', pagebar: pagebar(tabs([['me', 'Waiting on me', '#' + r.path], ['all', 'All waiting', '#' + r.path], ['done', 'Done', '#' + r.path]], 'me')), body: table(`<span class="w180">Version</span><span class="c">Check</span><span class="w60">Round</span><span class="w140">Who may hold it</span><span class="w140">Waiting since</span>`, M.teamChecks.filter(t => t.client === c.code).map(t => `<a class="tr link" href="#/c/${c.slug}/i/${t.key}/v/${t.v}/checks"><span class="w180 mono">${t.key}-V${t.v}</span><span class="c">${t.check}</span><span class="w60">${t.round}</span><span class="w140">${t.holder}</span><span class="w140 muted">${t.since}</span></a>`)) };
   }
@@ -328,6 +332,7 @@
     else if (sub === 'docs') body = `<div class="card"><h3>Read API</h3><div>Pull your published content as JSON. Every request needs a key from API keys.</div><pre class="mono input ro" style="white-space:pre-wrap">GET https://api.maxint.example/v1/items?type=articles
 Authorization: Bearer mx_live_...</pre></div>`;
     else body = window.SETUP.keysTable(ctx(), r);
+    { const pp = window.POLISH.people(sub, c, ctx()); if (pp) body = pp; }
     return { crumbs: `<b>${titles[sub] || 'Members'}</b>`, body };
   }
 
@@ -385,7 +390,7 @@ Authorization: Bearer mx_live_...</pre></div>`;
   let toastTimer;
   function toast(msg) {
     document.querySelectorAll('.toast').forEach(x => x.remove());
-    document.body.insertAdjacentHTML('beforeend', `<div class="toast">${esc(msg)}</div>`);
+    const [t1, ...rest] = String(msg).split('. '); document.body.insertAdjacentHTML('beforeend', `<div class="toast"><span class="tico">${/fail|cannot|only|not shared/i.test(msg) ? '!' : '✓'}</span><span><b>${esc(t1.replace(/\.$/, ''))}</b>${rest.length ? `<small>${esc(rest.join('. '))}</small>` : ''}</span></div>`);
     clearTimeout(toastTimer); toastTimer = setTimeout(() => document.querySelectorAll('.toast').forEach(x => x.remove()), 2600);
   }
 

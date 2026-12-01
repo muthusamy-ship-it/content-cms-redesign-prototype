@@ -29,6 +29,7 @@
         <div style="display:flex;gap:8px;justify-content:flex-end"><a class="btn" href="#/c/${c.slug}/setup/connections/fieldset">Open field set setup</a><button class="btn primary" data-act="toast" data-msg="Saved">Save</button></div>`, X, r);
       return out;
     }
+    if ((sub === 'gsc' || sub === 'social') && window.POLISH) { out.body = window.POLISH.setup(sub, c, X); return out; }
     if (sub === 'gsc') { out.body = `<div class="card" style="max-width:716px"><div class="head"><h3>Google Search Console</h3>${chip('Coming soon')}</div><div class="soon">${field('Property', 'sc-domain:northwind.example', { ro: true, mono: true })}</div><div class="muted">Feeds each item's Performance page and Indexing on Final article.</div></div>`; return out; }
     if (sub === 'social') { out.body = `<div class="card" style="max-width:716px"><h3>How each one is published</h3>${[['LinkedIn Pulse', "Posted by hand from the item's Preview"], ['Medium', 'Package download with canonical URL, as today']].map(([a, b]) => `<div class="tr" style="border:1px solid var(--line);border-radius:10px"><span class="c"><b>${a}</b><div class="muted" style="font-size:12px">${b}</div></span>${chip('Direct posting: Coming soon')}</div>`).join('')}</div>`; return out; }
     if (sub === 'keys') {
