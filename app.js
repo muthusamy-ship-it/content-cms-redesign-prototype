@@ -66,6 +66,8 @@
       if (m) { toast(`Old address "${name}" redirected here`); location.replace('#' + to(m)); return; }
     }
     if (S.role === 'client' && !r.path.startsWith('/c/') && r.path !== '/map') { location.replace('#/c/northwind/home'); return; }
+    if (clientMode() && /^\/c\/[^/]+\/(setup|review)(\/|$)|\/v\/\d+\/(push|edit|drafts|factcheck|checks)$|\/i\/[^/]+\/(research|search|feedback)$/.test(r.path)) { toast('That page is for the team only'); location.replace(`#/c/${r.parts[1] || 'northwind'}/home`); return; }
+    { const k = r.path.match(/\/i\/([A-Z]+-[A-Z]+-\d+)/); const it0 = k && M.items.find(i => i.key === k[1]); if (clientMode() && it0 && !it0.released) { toast('Not shared with you yet'); location.replace(`#/c/${r.parts[1]}/home`); return; } }
     const sk = document.querySelector('.body'); if (sk && !r.q.get('m') && !r.q.get('drawer') && !r.q.get('dialog') && route.last !== r.path) { sk.innerHTML = '<div class="skel"><div class="skeleton" style="width:40%"></div><div class="skeleton"></div><div class="skeleton" style="width:85%"></div><div class="skeleton" style="width:70%"></div></div>'; route.last = r.path; clearTimeout(route.t); route.t = setTimeout(() => render(parse()), 140); return; }
     route.last = r.path;
     render(r);
